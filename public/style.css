@@ -1,0 +1,47 @@
+body {
+  background: #0d1117;
+  color: #c9d1d9;
+  font-family: Arial;
+  margin: 0;
+}
+
+.container {
+  width: 80%;
+  margin: auto;
+  margin-top: 40px;
+}
+
+.card {
+  background: #161b22;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+button {
+  background: #238636;
+  color: white;
+  border: none;
+  padding: 10px;
+  margin: 5px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2ea043;
+}
+
+input, select {
+  padding: 8px;
+  margin: 5px;
+  background: #0d1117;
+  color: white;
+  border: 1px solid #30363d;
+}
+
+.log {
+  height: 200px;
+  overflow: auto;
+  border: 1px solid #30363d;
+  padding: 10px;
+}
