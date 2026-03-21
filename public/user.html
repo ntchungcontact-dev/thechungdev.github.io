@@ -1,34 +1,104 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="vi">
 <head>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8"/>
+  <title>User Test</title>
+  <style>
+    body{font-family:Arial;margin:20px}
+    .row{margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    button{padding:6px 10px}
+    pre{background:#f5f5f5;padding:12px;border:1px solid #ddd;max-width:900px;overflow:auto}
+    .ok{color:#0a7}
+    .bad{color:#b00}
+  </style>
 </head>
 <body>
+  <h2>User Test - Mô phỏng thao tác</h2>
 
-<div class="container">
+  <div class="row">
+    <label>User:
+      <select id="userSel"></select>
+    </label>
+    <button onclick="login()">Login</button>
+    <span id="loginMsg"></span>
+  </div>
 
-<div class="card">
-<h2>User Dashboard</h2>
+  <div class="row">
+    <label>File:
+      <select id="fileSel"></select>
+    </label>
+  </div>
 
-<select id="file"></select><br>
+  <div class="row">
+    <button onclick="doAction('open')">Open (R)</button>
+    <button onclick="doAction('edit')">Edit (W)</button>
+    <button onclick="doAction('delete')">Delete (W)</button>
+    <button onclick="doAction('run')">Run (X) (tuỳ chọn)</button>
+  </div>
 
-<input type="file" id="f"><br>
+  <h3>Kết quả</h3>
+  <pre id="out">Chưa thao tác</pre>
 
-<button onclick="upload()">Upload</button>
-<button onclick="action('open')">Open</button>
-<button onclick="action('edit')">Edit</button>
+<script>
+let users=[], files=[];
+let user_id = null;
 
-<button onclick="logout()">Logout</button>
+async function loadMatrix(){
+  const r = await fetch('/api/matrix');
+  const j = await r.json();
+  users = j.users; files = j.files;
 
-</div>
+  const uSel = document.getElementById('userSel');
+  const fSel = document.getElementById('fileSel');
 
-<div class="card">
-<h3>Logs</h3>
-<div id="log" class="log"></div>
-</div>
+  uSel.innerHTML = users.map(u=>`<option>${escapeHtml(u)}</option>`).join('');
+  fSel.innerHTML = files.map((f,i)=>`<option value="${i}">${escapeHtml(f)}</option>`).join('');
+}
 
-</div>
+async function login(){
+  const user = document.getElementById('userSel').value;
+  const r = await fetch('/api/login', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({user})
+  });
+  const j = await r.json();
+  const msg = document.getElementById('loginMsg');
+  if(j.ok){
+    user_id = j.user_id;
+    msg.className = 'ok';
+    msg.textContent = `✅ Logged in: ${j.user} (id=${user_id})`;
+  }else{
+    user_id = null;
+    msg.className = 'bad';
+    msg.textContent = '❌ Login lỗi';
+  }
+}
 
-<script src="app.js"></script>
+async function doAction(action){
+  const out = document.getElementById('out');
+  if(user_id === null){
+    out.textContent = '❗Bạn cần Login trước';
+    return;
+  }
+  const fid = Number(document.getElementById('fileSel').value);
+
+  const r = await fetch('/api/action', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({user_id, file_id: fid, action})
+  });
+  const j = await r.json();
+  out.textContent = JSON.stringify(j, null, 2);
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+}
+
+loadMatrix();
+</script>
 </body>
 </html>

@@ -1,25 +1,94 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="vi">
 <head>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8"/>
+  <title>ACL Admin</title>
+  <style>
+    body{font-family:Arial;margin:20px}
+    table{border-collapse:collapse}
+    th,td{border:1px solid #ccc;padding:8px;text-align:center}
+    th{background:#f5f5f5}
+    .cell{display:flex;gap:10px;justify-content:center;align-items:center}
+    .bar{margin:10px 0; display:flex; gap:10px; align-items:center}
+    #msg{color:#0a7}
+    .mask{font-size:12px;color:#666;margin-top:4px}
+  </style>
 </head>
 <body>
+  <h2>Admin - Ma trận User × File (R/W/X)</h2>
 
-<div class="container">
+  <div class="bar">
+    <button onclick="loadMatrix()">Reload</button>
+    <button onclick="saveMatrix()">Save</button>
+    <span id="msg"></span>
+  </div>
 
-<div class="card">
-<h2>Admin Panel</h2>
+  <div id="wrap"></div>
 
-<button onclick="loadMatrix()">Load</button>
-<button onclick="saveMatrix()">Save</button>
-<button onclick="logout()">Logout</button>
+<script>
+let users=[], files=[], perm=[];
 
-<div id="table"></div>
+function bitHas(v, b){ return (v & b) === b; }
+function setBit(v, b, on){ return on ? (v | b) : (v & ~b); }
 
-</div>
+async function loadMatrix(){
+  const r = await fetch('/api/matrix');
+  const j = await r.json();
+  users = j.users; files = j.files; perm = j.perm;
+  render();
+  document.getElementById('msg').textContent = '';
+}
 
-</div>
+function render(){
+  let html = '<table><tr><th>User \\ File</th>';
+  for(const f of files) html += `<th>${escapeHtml(f)}</th>`;
+  html += '</tr>';
 
-<script src="app.js"></script>
+  for(let u=0; u<users.length; u++){
+    html += `<tr><th>${escapeHtml(users[u])}</th>`;
+    for(let f=0; f<files.length; f++){
+      const v = perm[u][f] | 0;
+      html += `<td>
+        <div class="cell">
+          <label>R <input type="checkbox" ${bitHas(v,1)?'checked':''} onchange="chg(${u},${f},1,this.checked)"></label>
+          <label>W <input type="checkbox" ${bitHas(v,2)?'checked':''} onchange="chg(${u},${f},2,this.checked)"></label>
+          <label>X <input type="checkbox" ${bitHas(v,4)?'checked':''} onchange="chg(${u},${f},4,this.checked)"></label>
+        </div>
+        <div class="mask">mask=${v} (${maskToRWX(v)})</div>
+      </td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  document.getElementById('wrap').innerHTML = html;
+}
+
+function chg(u,f,b,on){
+  perm[u][f] = setBit(perm[u][f] | 0, b, on);
+  render();
+}
+
+async function saveMatrix(){
+  const r = await fetch('/api/matrix', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({perm})
+  });
+  const j = await r.json();
+  document.getElementById('msg').textContent = j.ok ? '✅ Đã lưu' : '❌ Lỗi lưu';
+}
+
+function maskToRWX(v){
+  return `${(v&1)?'R':'-'}${(v&2)?'W':'-'}${(v&4)?'X':'-'}`;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+}
+
+loadMatrix();
+</script>
 </body>
 </html>
